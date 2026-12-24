@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "SortYourTrip Hotel Search & Booking API",
+    "description": "Postman collection covering hotel search, booking, idempotency, price mismatch, timeouts, and validation edge cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotel Search",
+      "item": [
+        {
+          "name": "Search Goa (2027-03-10 to 2027-03-12)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hotels/search?city=Goa&checkIn=2027-03-10&checkOut=2027-03-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["hotels", "search"],
+              "query": [
+                { "key": "city", "value": "Goa" },
+                { "key": "checkIn", "value": "2027-03-10" },
+                { "key": "checkOut", "value": "2027-03-12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Udaipur (2027-03-10 to 2027-03-12)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hotels/search?city=Udaipur&checkIn=2027-03-10&checkOut=2027-03-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["hotels", "search"],
+              "query": [
+                { "key": "city", "value": "Udaipur" },
+                { "key": "checkIn", "value": "2027-03-10" },
+                { "key": "checkOut", "value": "2027-03-12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Invalid Dates (400)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hotels/search?city=Goa&checkIn=2027-03-12&checkOut=2027-03-10",
+              "host": ["{{baseUrl}}"],
+              "path": ["hotels", "search"],
+              "query": [
+                { "key": "city", "value": "Goa" },
+                { "key": "checkIn", "value": "2027-03-12" },
+                { "key": "checkOut", "value": "2027-03-10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Missing City (400)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hotels/search?checkIn=2027-03-10&checkOut=2027-03-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["hotels", "search"],
+              "query": [
+                { "key": "checkIn", "value": "2027-03-10" },
+                { "key": "checkOut", "value": "2027-03-12" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Book H1 from Bravo (Confirmed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.booking && data.booking._id) {",
+                  "  pm.collectionVariables.set('bookingId', data.booking._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"req-h1-bravo-001\",\n  \"supplier\": \"bravo\",\n  \"hotelId\": \"H1\",\n  \"checkIn\": \"2027-03-10\",\n  \"checkOut\": \"2027-03-12\",\n  \"guestName\": \"Asha Rao\",\n  \"guestEmail\": \"asha@example.com\",\n  \"expectedTotal\": 9800\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Repeat Same requestId (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"req-h1-bravo-001\",\n  \"supplier\": \"bravo\",\n  \"hotelId\": \"H1\",\n  \"checkIn\": \"2027-03-10\",\n  \"checkOut\": \"2027-03-12\",\n  \"guestName\": \"Asha Rao\",\n  \"guestEmail\": \"asha@example.com\",\n  \"expectedTotal\": 9800\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Book H1 Price Mismatch (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"req-h1-mismatch-002\",\n  \"supplier\": \"bravo\",\n  \"hotelId\": \"H1\",\n  \"checkIn\": \"2027-03-10\",\n  \"checkOut\": \"2027-03-12\",\n  \"guestName\": \"Asha Rao\",\n  \"guestEmail\": \"asha@example.com\",\n  \"expectedTotal\": 9000\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Book H2 from Alpha (Rejected / Failed)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"req-h2-alpha-003\",\n  \"supplier\": \"alpha\",\n  \"hotelId\": \"H2\",\n  \"checkIn\": \"2027-03-10\",\n  \"checkOut\": \"2027-03-12\",\n  \"guestName\": \"Asha Rao\",\n  \"guestEmail\": \"asha@example.com\",\n  \"expectedTotal\": 6200\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Book H4 from Alpha (Slow Timeout -> 202 Pending)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"req-h4-alpha-004\",\n  \"supplier\": \"alpha\",\n  \"hotelId\": \"H4\",\n  \"checkIn\": \"2027-03-10\",\n  \"checkOut\": \"2027-03-12\",\n  \"guestName\": \"Asha Rao\",\n  \"guestEmail\": \"asha@example.com\",\n  \"expectedTotal\": 12800\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Get Booking By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "Get Booking Invalid ID (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/bookings/invalid-id"
+          }
+        }
+      ]
+    }
+  ]
+}
